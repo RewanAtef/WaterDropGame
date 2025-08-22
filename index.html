@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مغامرة الحفاظ على المياه</title>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700;800&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+            font-family: 'Tajawal', sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(to bottom, #87CEEB, #E0F7FA);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            padding: 20px;
+        }
+        
+        #game-container {
+            width: 100%;
+            max-width: 800px;
+            height: 90vh;
+            max-height: 600px;
+            position: relative;
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+        
+        #game-canvas {
+            background: #AFE1FF;
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+        
+        #ui-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+        
+        .screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: rgba(0, 150, 255, 0.85);
+            color: white;
+            text-align: center;
+            padding: 20px;
+            transition: opacity 0.5s;
+        }
+        
+        #game-screen {
+            display: none;
+            background: transparent;
+            pointer-events: none;
+        }
+        
+        h1 {
+            font-size: 3.5rem;
+            margin-bottom: 20px;
+            text-shadow: 3px 3px 0 #0077CC;
+            color: #FFFD00;
+        }
+        
+        h2 {
+            font-size: 2.2rem;
+            margin-bottom: 15px;
+            color: #FFFFFF;
+            text-shadow: 2px 2px 0 #0077CC;
+        }
+        
+        p {
+            font-size: 1.5rem;
+            margin-bottom: 25px;
+            max-width: 90%;
+            line-height: 1.6;
+        }
+        
+        .button {
+            background: linear-gradient(to bottom, #FF9E01, #FF7701);
+            color: white;
+            font-size: 1.8rem;
+            padding: 15px 40px;
+            border-radius: 50px;
+            border: none;
+            cursor: pointer;
+            margin: 15px 0;
+            pointer-events: auto;
+            box-shadow: 0 5px 0 #D45600;
+            transition: transform 0.1s, box-shadow 0.1s;
+            font-family: 'Tajawal', sans-serif;
+        }
+        
+        .button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 7px 0 #D45600;
+        }
+        
+        .button:active {
+            transform: translateY(3px);
+            box-shadow: 0 2px 0 #D45600;
+        }
+        
+        #score-display {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            font-size: 2rem;
+            color: #01579B;
+            background: rgba(255, 255, 255, 0.8);
+            padding: 10px 20px;
+            border-radius: 50px;
+            pointer-events: none;
+            font-weight: bold;
+        }
+        
+        #level-display {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            font-size: 2rem;
+            color: #01579B;
+            background: rgba(255, 255, 255, 0.8);
+            padding: 10px 20px;
+            border-radius: 50px;
+            pointer-events: none;
+            font-weight: bold;
+        }
+        
+        #time-display {
+            position: absolute;
+            top: 80px;
+            right: 20px;
+            font-size: 1.8rem;
+            color: #01579B;
+            background: rgba(255, 255, 255, 0.8);
+            padding: 8px 16px;
+            border-radius: 50px;
+            pointer-events: none;
+            font-weight: bold;
+        }
+        
+        #tip-box {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(255, 255, 255, 0.9);
+            color: #01579B;
+            padding: 15px 25px;
+            border-radius: 15px;
+            font-size: 1.4rem;
+            text-align: center;
+            max-width: 90%;
+            pointer-events: none;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+        
+        .water-drop {
+            position: absolute;
+            width: 40px;
+            height: 50px;
+            background: radial-gradient(circle at 20px 10px, #4FC3F7, #01579B);
+            border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+            box-shadow: 0 0 10px #4FC3F7;
+            transform-origin: center bottom;
+            pointer-events: none;
+        }
+        
+        .character {
+            position: absolute;
+            width: 70px;
+            height: 100px;
+            bottom: 100px;
+            left: 50%;
+            transform: translateX(-50%);
+            pointer-events: none;
+        }
+        
+        .leak {
+            position: absolute;
+            width: 60px;
+            height: 60px;
+            background: rgba(3, 169, 244, 0.6);
+            border-radius: 50%;
+            box-shadow: 0 0 15px #4FC3F7;
+            pointer-events: auto;
+            cursor: pointer;
+        }
+        
+        .leak::after {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="45" fill="none" stroke="%2301579B" stroke-width="2" stroke-dasharray="5,5"/></svg>');
+            border-radius: 50%;
+        }
+        
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-20px); }
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        @keyframes float {
+            0%, 100% { transform: translateY(0) rotate(0deg); }
+            50% { transform: translateY(-10px) rotate(5deg); }
+        }
+        
+        .bounce {
+            animation: bounce 0.5s ease infinite;
+        }
+        
+        .spin {
+            animation: spin 1s linear infinite;
+        }
+        
+        .float {
+            animation: float 3s ease-in-out infinite;
+        }
+        
+        @media (max-width: 600px) {
+            h1 { font-size: 2.5rem; }
+            h2 { font-size: 1.8rem; }
+            p { font-size: 1.2rem; }
+            .button { font-size: 1.4rem; padding: 12px 30px; }
+            #score-display, #level-display, #time-display { font-size: 1.5rem; }
+            #tip-box { font-size: 1.1rem; }
+        }
+    </style>
+</head>
+<body>
+    <div id="game-container">
+        <canvas id="game-canvas"></canvas>
+        
+        <div id="ui-overlay">
+            <div id="start-screen" class="screen">
+                <h1>مغامرة الحفاظ على المياه</h1>
+                <p>ساعد قطرة في جمع قطرات المياه وإصلاح التسريبات للحفاظ على المياه!</p>
+                <p>انقر على التسريبات لإصلاحها وجمع قطرات المياه الساقطة!</p>
+                <button class="button" id="start-button">ابدأ اللعبة</button>
+            </div>
+            
+            <div id="game-screen" class="screen">
+                <div id="score-display">النقاط: 0</div>
+                <div id="level-display">المستوى: 1</div>
+                <div id="time-display">الوقت: 180</div>
+                <div id="tip-box">نصيحة: أغلق الصنبور أثناء تنظيف أسنانك لتحافظ على المياه!</div>
+            </div>
+            
+            <div id="game-over-screen" class="screen" style="display: none;">
+                <h2>انتهى الوقت!</h2>
+                <p>لقد جمعت <span id="final-score">0</span> قطرة ماء!</p>
+                <p id="encouragement">استمر في التدريب لتصبح خبيرًا في الحفاظ على المياه!</p>
+                <button class="button" id="play-again-button">العب مرة أخرى</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Game elements
+            const canvas = document.getElementById('game-canvas');
+            const ctx = canvas.getContext('2d');
+            const startScreen = document.getElementById('start-screen');
+            const gameScreen = document.getElementById('game-screen');
+            const gameOverScreen = document.getElementById('game-over-screen');
+            const startButton = document.getElementById('start-button');
+            const playAgainButton = document.getElementById('play-again-button');
+            const scoreDisplay = document.getElementById('score-display');
+            const levelDisplay = document.getElementById('level-display');
+            const timeDisplay = document.getElementById('time-display');
+            const finalScoreDisplay = document.getElementById('final-score');
+            const encouragementText = document.getElementById('encouragement');
+            const tipBox = document.getElementById('tip-box');
+            
+            // Game variables
+            let score = 0;
+            let level = 1;
+            let gameTime = 180;
+            let timeLeft = gameTime;
+            let gameInterval;
+            let timerInterval;
+            let drops = [];
+            let leaks = [];
+            let character = { x: 0, y: 0, width: 70, height: 100 };
+            let backgroundObjects = [];
+            
+            // Water conservation tips in Arabic
+            const tips = [
+                "أغلق الصنبور أثناء تنظيف أسنانك لتحافظ على المياه!",
+                "خذ دشًا أقصر للحفاظ على المياه!",
+                "أصلح الصنابير التي تسرب الماء - فهي تهدر الكثير من المياه!",
+                "استخدم علبة سقي للنباتات بدلاً من الخرطوم!",
+                "اجمع مياه الأمطار لري حديقتك!",
+                "شغل غسالة الصحون والملابس فقط عندما تكون ممتلئة!",
+                "استخدم دلوًا من الماء لغسل السيارة بدلاً من الخرطوم!",
+                "لا تترك الماء يجري أثناء غسل الصحون!",
+                "اسقِ النباتات في الصباح الباكر لتقليل التبخر!",
+                "استخدم غطاءً للبركة لتقليل تبخر الماء!"
+            ];
+            
+            // Set canvas size
+            function resizeCanvas() {
+                canvas.width = canvas.clientWidth;
+                canvas.height = canvas.clientHeight;
+                character.x = canvas.width / 2 - character.width / 2;
+                character.y = canvas.height - character.height - 100;
+            }
+            
+            // Initialize the game
+            function initGame() {
+                resizeCanvas();
+                score = 0;
+                level = 1;
+                timeLeft = gameTime;
+                drops = [];
+                leaks = [];
+                createBackgroundObjects();
+                updateDisplays();
+                
+                // Show a random tip
+                showRandomTip();
+            }
+            
+            // Create background objects (clouds, sun, etc.)
+            function createBackgroundObjects() {
+                backgroundObjects = [];
+                
+                // Create clouds
+                for (let i = 0; i < 5; i++) {
+                    backgroundObjects.push({
+                        type: 'cloud',
+                        x: Math.random() * canvas.width,
+                        y: Math.random() * canvas.height * 0.4,
+                        size: 50 + Math.random() * 40,
+                        speed: 0.2 + Math.random() * 0.5
+                    });
+                }
+                
+                // Create sun
+                backgroundObjects.push({
+                    type: 'sun',
+                    x: canvas.width - 100,
+                    y: 80,
+                    size: 70,
+                    rotation: 0
+                });
+            }
+            
+            // Draw background
+            function drawBackground() {
+                // Draw sky gradient
+                const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
+                gradient.addColorStop(0, '#87CEEB');
+                gradient.addColorStop(1, '#E0F7FA');
+                ctx.fillStyle = gradient;
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                
+                // Draw background objects
+                backgroundObjects.forEach(obj => {
+                    if (obj.type === 'cloud') {
+                        // Draw cloud
+                        ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+                        ctx.beginPath();
+                        ctx.arc(obj.x, obj.y, obj.size * 0.5, 0, Math.PI * 2);
+                        ctx.arc(obj.x + obj.size * 0.4, obj.y - obj.size * 0.2, obj.size * 0.4, 0, Math.PI * 2);
+                        ctx.arc(obj.x + obj.size * 0.7, obj.y + obj.size * 0.1, obj.size * 0.5, 0, Math.PI * 2);
+                        ctx.arc(obj.x - obj.size * 0.3, obj.y + obj.size * 0.1, obj.size * 0.4, 0, Math.PI * 2);
+                        ctx.fill();
+                        
+                        // Move cloud
+                        obj.x -= obj.speed;
+                        if (obj.x < -100) {
+                            obj.x = canvas.width + 50;
+                            obj.y = Math.random() * canvas.height * 0.4;
+                        }
+                    } else if (obj.type === 'sun') {
+                        // Draw sun
+                        ctx.fillStyle = '#FFEB3B';
+                        ctx.beginPath();
+                        ctx.arc(obj.x, obj.y, obj.size, 0, Math.PI * 2);
+                        ctx.fill();
+                        
+                        // Draw sun rays
+                        ctx.strokeStyle = '#FFEB3B';
+                        ctx.lineWidth = 4;
+                        ctx.save();
+                        ctx.translate(obj.x, obj.y);
+                        ctx.rotate(obj.rotation);
+                        for (let i = 0; i < 12; i++) {
+                            ctx.rotate(Math.PI / 6);
+                            ctx.beginPath();
+                            ctx.moveTo(obj.size + 10, 0);
+                            ctx.lineTo(obj.size + 30, 0);
+                            ctx.stroke();
+                        }
+                        ctx.restore();
+                        
+                        // Rotate sun
+                        obj.rotation += 0.005;
+                    }
+                });
+                
+                // Draw ground
+                ctx.fillStyle = '#8BC34A';
+                ctx.fillRect(0, canvas.height - 100, canvas.width, 100);
+                
+                // Draw grass details
+                ctx.fillStyle = '#7CB342';
+                for (let i = 0; i < 50; i++) {
+                    const x = Math.random() * canvas.width;
+                    const height = 5 + Math.random() * 10;
+                    ctx.fillRect(x, canvas.height - 100, 3, -height);
+                }
+            }
+            
+            // Draw character
+            function drawCharacter() {
+                // Draw body (blue water drop)
+                ctx.fillStyle = '#4FC3F7';
+                ctx.beginPath();
+                ctx.ellipse(character.x + character.width / 2, character.y + character.height / 2, 
+                            character.width / 2, character.height / 2, 0, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Draw face
+                ctx.fillStyle = 'white';
+                ctx.beginPath();
+                ctx.arc(character.x + character.width / 2, character.y + character.height / 3, 
+                        character.width / 4, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Draw eyes
+                ctx.fillStyle = '#01579B';
+                ctx.beginPath();
+                ctx.arc(character.x + character.width / 2 - 10, character.y + character.height / 3, 
+                        5, 0, Math.PI * 2);
+                ctx.arc(character.x + character.width / 2 + 10, character.y + character.height / 3, 
+                        5, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Draw smile
+                ctx.strokeStyle = '#01579B';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(character.x + character.width / 2, character.y + character.height / 3 + 5, 
+                        8, 0.2 * Math.PI, 0.8 * Math.PI);
+                ctx.stroke();
+            }
+            
+            // Create a new water drop
+            function createWaterDrop() {
+                const x = Math.random() * (canvas.width - 40);
+                const speed = 2 + Math.random() * 3 + level * 0.5;
+                
+                drops.push({
+                    x: x,
+                    y: -50,
+                    speed: speed,
+                    width: 40,
+                    height: 50,
+                    collected: false
+                });
+            }
+            
+            // Create a new leak
+            function createLeak() {
+                if (leaks.length < level + 1) {
+                    const x = Math.random() * (canvas.width - 60);
+                    const y = 100 + Math.random() * (canvas.height - 250);
+                    
+                    leaks.push({
+                        x: x,
+                        y: y,
+                        width: 60,
+                        height: 60,
+                        fixed: false
+                    });
+                }
+            }
+            
+            // Draw water drops
+            function drawWaterDrops() {
+                for (let i = drops.length - 1; i >= 0; i--) {
+                    const drop = drops[i];
+                    if (!drop.collected) {
+                        // Draw water drop
+                        ctx.fillStyle = '#4FC3F7';
+                        ctx.beginPath();
+                        ctx.ellipse(drop.x + drop.width / 2, drop.y + drop.height / 2, 
+                                    drop.width / 2, drop.height / 2, 0, 0, Math.PI * 2);
+                        ctx.fill();
+                        
+                        // Draw highlight
+                        ctx.fillStyle = 'rgba(255, 255, 255, 0.6)';
+                        ctx.beginPath();
+                        ctx.ellipse(drop.x + drop.width / 3, drop.y + drop.height / 3, 
+                                    drop.width / 6, drop.height / 6, 0, 0, Math.PI * 2);
+                        ctx.fill();
+                        
+                        // Move drop down
+                        drop.y += drop.speed;
+                        
+                        // Check if drop is collected by character
+                        if (drop.y + drop.height > character.y &&
+                            drop.x < character.x + character.width &&
+                            drop.x + drop.width > character.x &&
+                            drop.y < character.y + character.height) {
+                            drop.collected = true;
+                            score += 10;
+                            updateDisplays();
+                            createSplashEffect(drop.x + drop.width / 2, drop.y + drop.height);
+                        }
+                        
+                        // Remove drops that fall off screen
+                        if (drop.y > canvas.height) {
+                            drops.splice(i, 1);
+                        }
+                    }
+                }
+            }
+            
+            // Draw leaks
+            function drawLeaks() {
+                for (let i = leaks.length - 1; i >= 0; i--) {
+                    const leak = leaks[i];
+                    if (!leak.fixed) {
+                        // Draw leak (blue circle with dashed border)
+                        ctx.fillStyle = 'rgba(3, 169, 244, 0.3)';
+                        ctx.beginPath();
+                        ctx.arc(leak.x + leak.width / 2, leak.y + leak.height / 2, leak.width / 2, 0, Math.PI * 2);
+                        ctx.fill();
+                        
+                        ctx.strokeStyle = '#01579B';
+                        ctx.lineWidth = 2;
+                        ctx.setLineDash([5, 5]);
+                        ctx.beginPath();
+                        ctx.arc(leak.x + leak.width / 2, leak.y + leak.height / 2, leak.width / 2, 0, Math.PI * 2);
+                        ctx.stroke();
+                        ctx.setLineDash([]);
+                        
+                        // Draw water droplets
+                        for (let j = 0; j < 3; j++) {
+                            const offsetX = (Math.sin(Date.now() / 200 + j) * 5);
+                            const offsetY = (Date.now() / 20 + j * 20) % 30;
+                            
+                            ctx.fillStyle = '#4FC3F7';
+                            ctx.beginPath();
+                            ctx.ellipse(leak.x + leak.width / 2 + offsetX, leak.y + leak.height + offsetY, 
+                                        5, 7, 0, 0, Math.PI * 2);
+                            ctx.fill();
+                        }
+                    }
+                }
+            }
+            
+            // Create splash effect
+            function createSplashEffect(x, y) {
+                // Create particles for splash effect
+                for (let i = 0; i < 10; i++) {
+                    const angle = Math.random() * Math.PI * 2;
+                    const speed = 2 + Math.random() * 3;
+                    const size = 3 + Math.random() * 7;
+                    
+                    const particle = {
+                        x: x,
+                        y: y,
+                        vx: Math.cos(angle) * speed,
+                        vy: Math.sin(angle) * speed - 2,
+                        size: size,
+                        alpha: 1
+                    };
+                    
+                    // Draw particles
+                    const drawParticle = function() {
+                        ctx.fillStyle = `rgba(79, 195, 247, ${particle.alpha})`;
+                        ctx.beginPath();
+                        ctx.arc(particle.x, particle.y, particle.size, 0, Math.PI * 2);
+                        ctx.fill();
+                        
+                        // Update particle position
+                        particle.x += particle.vx;
+                        particle.y += particle.vy;
+                        particle.vy += 0.1;
+                        particle.alpha -= 0.02;
+                        
+                        // Continue animation if particle is still visible
+                        if (particle.alpha > 0) {
+                            requestAnimationFrame(drawParticle);
+                        }
+                    };
+                    
+                    drawParticle();
+                }
+            }
+            
+            // Update displays
+            function updateDisplays() {
+                scoreDisplay.textContent = `النقاط: ${score}`;
+                levelDisplay.textContent = `المستوى: ${level}`;
+                timeDisplay.textContent = `الوقت: ${timeLeft}`;
+            }
+            
+            // Show random tip
+            function showRandomTip() {
+                const randomTip = tips[Math.floor(Math.random() * tips.length)];
+                tipBox.textContent = `نصيحة: ${randomTip}`;
+            }
+            
+            // Game loop
+            function gameLoop() {
+                // Clear canvas
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                
+                // Draw game elements
+                drawBackground();
+                drawWaterDrops();
+                drawLeaks();
+                drawCharacter();
+                
+                // Create new drops and leaks occasionally
+                if (Math.random() < 0.05 + level * 0.01) {
+                    createWaterDrop();
+                }
+                
+                if (Math.random() < 0.01 + level * 0.005) {
+                    createLeak();
+                }
+            }
+            
+            // Start the game
+            function startGame() {
+                initGame();
+                
+                // Show game screen, hide start screen
+                startScreen.style.display = 'none';
+                gameScreen.style.display = 'flex';
+                gameOverScreen.style.display = 'none';
+                
+                // Start game loop
+                gameInterval = setInterval(function() {
+                    gameLoop();
+                }, 1000 / 60); // 60 FPS
+                
+                // Start game timer
+                timerInterval = setInterval(function() {
+                    timeLeft--;
+                    updateDisplays();
+                    
+                    // Increase level every 15 seconds
+                    if ((gameTime - timeLeft) % 15 === 0 && timeLeft < gameTime) {
+                        level++;
+                        showRandomTip();
+                    }
+                    
+                    if (timeLeft <= 0) {
+                        endGame();
+                    }
+                }, 1000);
+            }
+            
+            // End the game
+            function endGame() {
+                clearInterval(gameInterval);
+                clearInterval(timerInterval);
+                
+                // Update final score display
+                finalScoreDisplay.textContent = score;
+                
+                // Set encouragement text based on score
+                if (score < 200) {
+                    encouragementText.textContent = "استمر في التدريب لتصبح خبيرًا في الحفاظ على المياه!";
+                } else if (score < 500) {
+                    encouragementText.textContent = "عمل جيد! أنت في طريقك لتصبح بطل الحفاظ على المياه!";
+                } else {
+                    encouragementText.textContent = "مذهل! أنت بطل الحفاظ على المياه!";
+                }
+                
+                // Show game over screen
+                gameScreen.style.display = 'none';
+                gameOverScreen.style.display = 'flex';
+            }
+            
+            // Handle leak clicks
+            canvas.addEventListener('click', function(event) {
+                const rect = canvas.getBoundingClientRect();
+                const x = event.clientX - rect.left;
+                const y = event.clientY - rect.top;
+                
+                // Check if a leak was clicked
+                for (let i = leaks.length - 1; i >= 0; i--) {
+                    const leak = leaks[i];
+                    if (!leak.fixed) {
+                        const distance = Math.sqrt(
+                            Math.pow(x - (leak.x + leak.width / 2), 2) +
+                            Math.pow(y - (leak.y + leak.height / 2), 2)
+                        );
+                        
+                        if (distance < leak.width / 2) {
+                            leak.fixed = true;
+                            score += 50;
+                            updateDisplays();
+                            
+                            // Create fix effect
+                            ctx.fillStyle = '#4CAF50';
+                            ctx.beginPath();
+                            ctx.arc(leak.x + leak.width / 2, leak.y + leak.height / 2, leak.width / 2, 0, Math.PI * 2);
+                            ctx.fill();
+                            
+                            // Remove leak after a short delay
+                            setTimeout(() => {
+                                leaks.splice(i, 1);
+                            }, 300);
+                            break;
+                        }
+                    }
+                }
+            });
+            
+            // Handle character movement
+            canvas.addEventListener('mousemove', function(event) {
+                const rect = canvas.getBoundingClientRect();
+                const x = event.clientX - rect.left;
+                
+                // Move character horizontally with mouse
+                character.x = x - character.width / 2;
+                
+                // Keep character within canvas bounds
+                if (character.x < 0) {
+                    character.x = 0;
+                } else if (character.x + character.width > canvas.width) {
+                    character.x = canvas.width - character.width;
+                }
+            });
+            
+            // Handle touch movement for mobile devices
+            canvas.addEventListener('touchmove', function(event) {
+                event.preventDefault();
+                const rect = canvas.getBoundingClientRect();
+                const x = event.touches[0].clientX - rect.left;
+                
+                // Move character horizontally with touch
+                character.x = x - character.width / 2;
+                
+                // Keep character within canvas bounds
+                if (character.x < 0) {
+                    character.x = 0;
+                } else if (character.x + character.width > canvas.width) {
+                    character.x = canvas.width - character.width;
+                }
+            });
+            
+            // Start game when start button is clicked
+            startButton.addEventListener('click', startGame);
+            
+            // Play again when play again button is clicked
+            playAgainButton.addEventListener('click', startGame);
+            
+            // Initialize canvas size
+            resizeCanvas();
+            window.addEventListener('resize', resizeCanvas);
+            
+            // Draw initial background
+            drawBackground();
+        });
+    </script>
+</body>
+</html>
